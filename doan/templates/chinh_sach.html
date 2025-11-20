@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🔒 Chính sách bảo mật | TK Checking</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; line-height: 1.6; }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #a2d9ff 0%, #e2f3ff 40%, #ffffff 100%);
+      color: #333;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      background: #004aad;
+      color: white;
+      padding: 15px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      margin-left: 25px;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+    nav a:hover { color: #00e676; }
+
+    .container {
+      max-width: 900px;
+      margin: 60px auto;
+      background: #fff;
+      padding: 40px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      animation: fadeIn 0.6s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      color: #004aad;
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      color: #0078ff;
+      margin-top: 25px;
+      font-size: 20px;
+    }
+
+    p { margin: 8px 0; }
+
+    ul { margin: 10px 0 20px 20px; }
+
+    footer {
+      text-align: center;
+      margin-top: 50px;
+      color: #555;
+      font-size: 13px;
+      padding: 20px 0;
+    }
+    footer a {
+      color: #0078ff;
+      text-decoration: none;
+    }
+    footer a:hover { color: #00c853; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">🔒 TK Checking</div>
+    <nav>
+      <a href="{% url 'home' %}">🏠 Trang chủ</a>
+      <a href="{% url 'lich_su' %}">🧾 Lịch sử</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <h1>Chính sách bảo mật</h1>
+    <p><strong>Cập nhật lần cuối:</strong> Tháng 11, 2025</p>
+
+    <p>Chào mừng bạn đến với <strong>TK Checking</strong> — nền tảng phân tích hóa đơn thông minh bằng AI. 
+    Chúng tôi cam kết bảo vệ quyền riêng tư và dữ liệu cá nhân của bạn. 
+    Trang này giải thích cách chúng tôi thu thập, sử dụng, lưu trữ và bảo vệ thông tin người dùng.</p>
+
+    <h2>1. Thông tin chúng tôi thu thập</h2>
+    <p>Trong quá trình bạn sử dụng hệ thống, chúng tôi có thể thu thập các loại thông tin sau:</p>
+    <ul>
+      <li>🔹 Dữ liệu hóa đơn (ảnh, PDF, Excel...) bạn tải lên để phân tích;</li>
+      <li>🔹 Thông tin tài khoản như tên đăng nhập, email, số điện thoại;</li>
+      <li>🔹 Dữ liệu kỹ thuật như địa chỉ IP, trình duyệt, thời gian truy cập.</li>
+    </ul>
+
+    <h2>2. Mục đích sử dụng dữ liệu</h2>
+    <ul>
+      <li>🧠 Phân tích và trích xuất thông tin hóa đơn bằng AI;</li>
+      <li>📊 Cải thiện chất lượng mô hình nhận dạng và độ chính xác;</li>
+      <li>📬 Liên hệ hỗ trợ hoặc gửi thông báo khi cần thiết;</li>
+      <li>🔐 Đảm bảo an toàn, chống gian lận và tuân thủ pháp luật.</li>
+    </ul>
+
+    <h2>3. Lưu trữ và bảo mật dữ liệu</h2>
+    <p>Dữ liệu của bạn được lưu trữ an toàn trên máy chủ được mã hóa. 
+    Chúng tôi áp dụng các biện pháp bảo mật tiên tiến (SSL, OAuth2, tường lửa ứng dụng) 
+    để ngăn chặn truy cập trái phép hoặc mất mát dữ liệu.</p>
+
+    <h2>4. Chia sẻ dữ liệu với bên thứ ba</h2>
+    <p>Chúng tôi <strong>không bán hoặc chia sẻ</strong> thông tin cá nhân của bạn cho bất kỳ bên thứ ba nào, 
+    ngoại trừ khi:</p>
+    <ul>
+      <li>Pháp luật yêu cầu;</li>
+      <li>Bạn đồng ý rõ ràng bằng văn bản;</li>
+      <li>Hoặc khi cần thiết để vận hành hệ thống (ví dụ: Google API, n8n webhook).</li>
+    </ul>
+
+    <h2>5. Quyền của người dùng</h2>
+    <ul>
+      <li>📥 Yêu cầu truy cập hoặc tải xuống dữ liệu của bạn;</li>
+      <li>🗑️ Yêu cầu xóa hoặc chỉnh sửa thông tin cá nhân;</li>
+      <li>🔕 Từ chối nhận thông báo quảng cáo hoặc thông tin hệ thống.</li>
+    </ul>
+    <p>Để thực hiện quyền của mình, vui lòng liên hệ qua email: <a href="mailto:support@tkchecking.vn">support@tkchecking.vn</a></p>
+
+    <h2>6. Cookies và công nghệ theo dõi</h2>
+    <p>Trang web có thể sử dụng cookie để cải thiện trải nghiệm người dùng. Bạn có thể tắt cookie trong cài đặt trình duyệt, 
+    tuy nhiên điều này có thể ảnh hưởng đến một số tính năng.</p>
+
+    <h2>7. Cập nhật chính sách</h2>
+    <p>Chúng tôi có thể điều chỉnh chính sách này để phù hợp với thay đổi pháp lý hoặc công nghệ. 
+    Khi có cập nhật, hệ thống sẽ thông báo trên trang chủ.</p>
+
+    <h2>8. Liên hệ</h2>
+    <p>Nếu bạn có bất kỳ thắc mắc nào về chính sách bảo mật, vui lòng liên hệ:</p>
+    <ul>
+      <li>📧 Email: <a href="mailto:support@tkchecking.vn">support@tkchecking.vn</a></li>
+      <li>☎️ Hotline: 033 8133 849</li>
+      <li>🏢 Địa chỉ: 32 Lê Đình Dương, Hải Châu, Đà Nẵng</li>
+    </ul>
+  </div>
+
+  <footer>
+    © 2025 TK Checking | <a href="{% url 'home' %}">Trang chủ</a> • 
+    <a href="#">Điều khoản sử dụng</a> • 
+    <a href="#">Chính sách bảo mật</a>
+  </footer>
+</body>
+</html>

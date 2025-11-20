@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>🧾 Lịch sử kiểm tra hóa đơn</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: #f4f8ff;
+      margin: 0;
+      padding: 80px 40px;
+      color: #333;
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      padding: 15px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+    }
+
+    .logo { font-size: 20px; font-weight: 700; color: #004aad; }
+
+    nav.menu {
+      display: flex;
+      gap: 20px;
+    }
+
+    .menu-link {
+      text-decoration: none;
+      color: #004aad;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+
+    .menu-link:hover { color: #0078ff; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 40px;
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      background: #0078ff;
+      color: white;
+    }
+
+    tr:nth-child(even) {
+      background: #f7faff;
+    }
+
+    .result-success {
+      color: #00c853;
+      font-weight: 600;
+    }
+
+    .result-fail {
+      color: #ff4b4b;
+      font-weight: 600;
+    }
+
+    .no-data {
+      text-align: center;
+      font-style: italic;
+      color: #888;
+      padding: 15px 0;
+    }
+
+    .back-btn {
+      display: inline-block;
+      margin-top: 20px;
+      background: #0078ff;
+      color: white;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .back-btn:hover { background: #005fcc; }
+
+    h1 {
+      margin-top: 100px;
+      font-size: 24px;
+      color: #004aad;
+    }
+
+    .user-info {
+      font-size: 14px;
+    }
+
+    .logout-btn {
+      margin-left: 10px;
+      color: #ff4b4b;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .logout-btn:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">TK Checking</div>
+    <nav class="menu">
+      <a href="{% url 'home' %}" class="menu-link">🏠 Trang chủ</a>
+      <a href="{% url 'lich_su' %}" class="menu-link">🧾 Lịch sử kiểm tra</a>
+      <a href="{% url 'chinh_sach' %}" class="menu-link">🔒 Chính sách bảo mật</a>
+    </nav>
+    <div class="user-info">
+      <span>👋 Xin chào, <strong>{{ username }}</strong></span>
+      <a href="{% url 'logout' %}" class="logout-btn">Đăng xuất</a>
+    </div>
+  </header>
+
+  <h1>🧾 Lịch sử kiểm tra hóa đơn</h1>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Ngày kiểm tra</th>
+        <th>Tên công ty</th>
+        <th>Mã số thuế</th>
+        <th>Số hóa đơn</th>
+        <th>Kết quả</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in lich_su %}
+      <tr>
+        <!-- Tự động điền ngày giờ máy người dùng -->
+        <td class="date-now"></td>
+        <td>{{ item.ten_cong_ty }}</td>
+        <td>{{ item.ma_so_thue }}</td>
+        <td>{{ item.so_hoa_don }}</td>
+        <td>
+          {% if item.ten_cong_ty or item.so_hoa_don %}
+            <span class="result-success">✅ Thành công</span>
+          {% else %}
+            <span class="result-fail">❌ Thất bại</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="no-data">Chưa có dữ liệu lịch sử.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      const dateCells = document.querySelectorAll(".date-now");
+      const now = new Date();
+
+      // Định dạng theo chuẩn Việt Nam: dd/mm/yyyy HH:MM
+      const formatted = now.toLocaleString("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+      dateCells.forEach(cell => {
+        cell.textContent = formatted;
+      });
+    });
+  </script>
+
+</body>
+</html>

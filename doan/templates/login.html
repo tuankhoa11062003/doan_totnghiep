@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập - TK Checking</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #0b1e3b;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      background: white;
+      color: #000;
+      padding: 20px 40px;
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    main {
+      display: flex;
+      flex: 1;
+      padding: 40px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .intro {
+      width: 55%;
+    }
+
+    .intro h2 {
+      color: #a8ff00;
+      margin-bottom: 20px;
+    }
+
+    .intro ul {
+      line-height: 1.8;
+      color: #e6e6e6;
+    }
+
+    .intro strong {
+      color: orange;
+    }
+
+    .login-box {
+      width: 40%;
+      background: white;
+      border-radius: 10px;
+      color: #000;
+      padding: 30px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .login-box h3 {
+      margin-top: 0;
+      text-align: center;
+    }
+
+    .login-box label {
+      display: block;
+      margin-top: 15px;
+      font-weight: 500;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    .login-box button {
+      width: 100%;
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 6px;
+      margin-top: 20px;
+      cursor: pointer;
+    }
+
+    .login-box button:hover {
+      background: #005ce6;
+    }
+
+    .login-box .extra {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .login-box .extra a {
+      color: #007bff;
+      text-decoration: none;
+    }
+
+    .login-box .extra a:hover {
+      text-decoration: underline;
+    }
+
+    .register-btn {
+      margin-top: 15px;
+      display: block;
+      width: 100%;
+      background: #00b050;
+      color: white;
+      padding: 10px;
+      border-radius: 6px;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    footer {
+      background: #f8f8f8;
+      color: #000;
+      text-align: center;
+      padding: 15px;
+      font-size: 14px;
+    }
+
+    footer a {
+      color: #007bff;
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        flex-direction: column;
+        text-align: center;
+      }
+      .intro, .login-box {
+        width: 100%;
+        margin-bottom: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>TK Checking</header>
+
+  <main>
+    <div class="intro">
+  <h2>Giới thiệu ứng dụng trích xuất và quản lý hoá đơn tự động - TK Checking</h2>
+  <ul>
+    <li>Tải lên hoá đơn PDF hoặc ảnh hoá đơn để hệ thống tự động nhận diện và trích xuất dữ liệu.</li>
+    <li>Nhận dạng thông minh các thông tin như: Mã số thuế, tên công ty, số hoá đơn, ngày lập, tiền hàng, thuế GTGT...</li>
+    <li>Hỗ trợ xử lý hàng loạt hoá đơn chỉ với một thao tác, tiết kiệm thời gian nhập liệu thủ công.</li>
+    <li>Cho phép kiểm tra, so sánh và đối chiếu dữ liệu trích xuất với cơ sở dữ liệu của Tổng cục Thuế.</li>
+    <li>Xuất kết quả trích xuất ra file Excel hoặc CSV để sử dụng trong kế toán và quản lý nội bộ.</li>
+    <li>Phân loại hoá đơn theo nhà cung cấp, loại chi phí hoặc thời gian phát sinh.</li>
+    <li>Hỗ trợ nhận dạng hoá đơn PDF, hình ảnh (JPG, PNG) và hoá đơn điện tử XML.</li>
+    <li>Lưu trữ và quản lý lịch sử trích xuất hoá đơn một cách an toàn và dễ tra cứu.</li>
+  </ul>
+  <p><strong>Trải nghiệm miễn phí ngay hôm nay tại TKchecking.VN</strong></p>
+  <p>Hotline: <strong>03381.33.849</strong></p>
+</div>
+
+
+    <div class="login-box">
+      <h3>Đăng nhập</h3>
+      <p style="text-align:center;color:#666;font-size:14px;margin-top:-10px;">
+        TK Checking - Chuyên gia xử lý hoá đơn điện tử
+      </p>
+
+      <form method="POST">
+  {% csrf_token %}
+  <label for="username">Tài khoản</label>
+  <input type="text" id="username" name="username" placeholder="Nhập tài khoản..." required>
+
+  <label for="password">Mật khẩu</label>
+  <input type="password" id="password" name="password" placeholder="Nhập mật khẩu..." required>
+
+  <button href="{% url 'home' %}" type="submit">Đăng nhập</button>
+</form>
+
+
+      <div class="extra">
+        <a href="{% url 'forgot_password' %}">Quên mật khẩu?</a>
+      </div>
+
+      <a href="{% url 'register' %}" class="register-btn">Đăng ký</a>
+
+    </div>
+  </main>
+
+  <footer>
+    <p>
+      <strong>CÔNG TY TNHH TK</strong> (MST: 0109203819) — 
+      Điện thoại liên hệ: <a href="tel:0888222866">03381.33.849</a> — 
+      Email: <a href="mailto:support@saveinvoice.vn">support@saveinvoice.vn</a>
+    </p>
+  </footer>
+
+  <script>
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const user = document.getElementById("username").value.trim();
+      const pass = document.getElementById("password").value.trim();
+
+      if (!user || !pass) {
+        alert("Vui lòng nhập tài khoản và mật khẩu!");
+      } else {
+        alert(`Xin chào ${user}! (chức năng đăng nhập demo)`);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý người dùng</title>
+    <style>
+        body { font-family: Segoe UI, sans-serif; background: #f5f7fa; padding: 20px; }
+
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            background: white; 
+            margin-top: 20px; 
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th, td { 
+            padding: 12px; 
+            border-bottom: 1px solid #ddd; 
+        }
+
+        th { 
+            background: #1e3a8a; 
+            color: white; 
+            text-align: left; 
+        }
+
+        .btn { 
+            padding: 6px 10px; 
+            border-radius: 5px; 
+            text-decoration: none; 
+            margin-right: 5px; 
+            font-size: 14px;
+        }
+
+        .edit { background: #3b82f6; color: white; }
+        .delete { background: #ef4444; color: white; }
+        .add-btn {
+            background: #22c55e;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        h2 { color: #1e3a8a; display: flex; justify-content: space-between; align-items: center; }
+        .role-tag {
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 12px;
+            color: white;
+        }
+
+        .admin { background: #dc2626; }
+        .staff { background: #2563eb; }
+        .reviewer { background: #f59e0b; }
+        .viewer { background: #6b7280; }
+    </style>
+</head>
+<body>
+
+<h2>
+    👤 Quản lý người dùng
+    <a href="{% url 'user_add' %}" class="add-btn">➕ Thêm người dùng</a>
+</h2>
+
+<table>
+    <tr>
+        <th>ID</th>
+        <th>Họ tên</th>
+        <th>Username</th>
+        <th>Email</th>
+        <th>SĐT</th>
+        <th>Quyền</th>
+        <th>Ngày tạo</th>
+        <th>Thao tác</th>
+    </tr>
+
+    {% for u in users %}
+    <tr>
+        <td>{{ u.id }}</td>
+        <td>{{ u.fullname }}</td>
+        <td>{{ u.username }}</td>
+        <td>{{ u.email }}</td>
+        <td>{{ u.phone }}</td>
+
+        <!-- ROLE TAG -->
+        <td>
+            {% if u.role == "admin" %}
+                <span class="role-tag admin">Quản trị</span>
+            {% elif u.role == "staff" %}
+                <span class="role-tag staff">Nhân viên</span>
+            {% elif u.role == "reviewer" %}
+                <span class="role-tag reviewer">Kiểm duyệt</span>
+            {% else %}
+                <span class="role-tag viewer">Xem dữ liệu</span>
+            {% endif %}
+        </td>
+
+        <td>{{ u.created_at|date:"d/m/Y H:i" }}</td>
+
+        <td>
+            <a class="btn edit" href="{% url 'user_edit' u.id %}">Sửa</a>
+            <a class="btn delete" href="{% url 'user_delete' u.id %}" onclick="return confirm('Xóa người dùng này?')">Xóa</a>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>

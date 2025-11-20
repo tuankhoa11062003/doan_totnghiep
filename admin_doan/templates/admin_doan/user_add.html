@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Thêm người dùng</title>
+    <style>
+        body { font-family: Segoe UI, sans-serif; background: #f5f7fa; padding: 20px; }
+        form { background: white; padding: 20px; width: 400px; border-radius: 10px; }
+        input, select { width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 6px; }
+        button { padding: 10px 20px; background: #1e3a8a; color: white; border: none; border-radius: 6px; cursor: pointer; }
+        button:hover { background: #3b82f6; }
+        h2 { color: #1e3a8a; }
+    </style>
+</head>
+<body>
+
+<h2>➕ Thêm người dùng mới</h2>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <label>Họ tên</label>
+    <input type="text" name="fullname" required>
+
+    <label>Username</label>
+    <input type="text" name="username" required>
+
+    <label>Email</label>
+    <input type="email" name="email" required>
+
+    <label>Số điện thoại</label>
+    <input type="text" name="phone" required>
+
+    <label>Mật khẩu</label>
+    <input type="password" name="password" required>
+
+    <label>Quyền</label>
+    <select name="role">
+        <option value="admin">Quản trị viên</option>
+        <option value="staff">Nhân viên</option>
+        <option value="reviewer">Người kiểm duyệt</option>
+        <option value="viewer">Chỉ xem</option>
+    </select>
+
+    <button type="submit">Thêm người dùng</button>
+
+</form>
+
+</body>
+</html>

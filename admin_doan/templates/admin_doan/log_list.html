@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Nhật ký xử lý</title>
+    <style>
+        body { font-family: Segoe UI, sans-serif; background: #f5f7fa; padding: 20px; }
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 20px; }
+        th, td { padding: 12px; border-bottom: 1px solid #ddd; }
+        th { background: #1e3a8a; color: white; text-align: left; }
+        h2 { color: #1e3a8a; }
+    </style>
+</head>
+<body>
+
+<h2>📝 Nhật ký xử lý / tra cứu hóa đơn</h2>
+
+<table>
+    <tr>
+        <th>User</th>
+        <th>Mã hóa đơn</th>
+        <th>Tên khách hàng</th>
+        <th>Hành động</th>
+        <th>Thời gian</th>
+    </tr>
+
+    {% for log in logs %}
+    <tr>
+        <td>{{ log.user.username }}</td>
+        <td>{{ log.hoadon.so_hoa_don }}</td>
+        <td>{{ log.hoadon.ten_cong_ty }}</td>
+        <td>{{ log.action }}</td>
+        <td>{{ log.timestamp|date:"d/m/Y H:i" }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>

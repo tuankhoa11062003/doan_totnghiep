@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Danh sách Hóa đơn</title>
+
+    <style>
+        body { font-family: Segoe UI, sans-serif; background: #f5f7fa; padding: 20px; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+        th { background: #1e3a8a; color: white; }
+        img { width: 120px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<h2>📄 Danh sách hóa đơn</h2>
+
+<table>
+    <tr>
+        <th>Hình hóa đơn</th>
+        <th>Người upload</th>
+        <th>Thời gian tạo</th>
+    </tr>
+
+    {% for hd in hoadons %}
+    <tr>
+        <td>
+            {% if hd.file_hoa_don %}
+            <a href="{{ hd.file_hoa_don.url }}" target="_blank">
+                <img src="{{ hd.file_hoa_don.url }}" alt="Hóa đơn">
+            {% else %}
+                Không có hình
+            {% endif %}
+        </td>
+        <td>{{ hd.uploaded_by.fullname }}</td>
+        <td>{{ hd.thoi_gian_tao|date:"d/m/Y H:i" }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+</body>
+</html>
