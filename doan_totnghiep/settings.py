@@ -63,6 +63,10 @@ MIDDLEWARE = [
      'doan.middleware.AdminRequiredMiddleware',
 ]
 
+# settings.py
+# settings.py
+OPENAI_API_KEY = "sk-6u5EZjdDDm2u884r4RvbyMC2IhKylWHHydoyv5wu35pxgAG7"
+
 ROOT_URLCONF = 'doan_totnghiep.urls'
 
 TEMPLATES = [

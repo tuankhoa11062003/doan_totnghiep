@@ -71,3 +71,33 @@ def extract_first(patterns, text):
         if value:
             return value
     return None
+
+def extract_fields(text):
+
+    def find(pattern):
+        match = re.search(pattern, text, re.IGNORECASE)
+        return match.group(1).strip() if match else None
+
+    # Mã số thuế (010..., 03..., 05...)
+    ma_so_thue = find(r"(mã\s*số\s*thuế|mst|tax\s*code)[^\d]*(\d{10,13})")
+
+    # Tên công ty: lấy dòng sau từ khoá
+    ten_cong_ty = find(r"(công\s*ty|cty|enterprise|buyer.?s name)[\s:]*([A-Z0-9\s\.,\-\/]+)")
+
+    # Ngày hóa đơn
+    ngay_hoa_don = find(r"(ngày|date)[^\d]*(\d{1,2}[\/\.-]\d{1,2}[\/\.-]\d{2,4})")
+
+    # Số hóa đơn
+    so_hoa_don = find(r"(số\s*hóa\s*đơn|invoice\s*no)[^\d]*(\d{6,})")
+
+    # Tổng tiền: lấy số lớn nhất có dạng xxx.xxx.xxx
+    tong_tien_match = re.findall(r"(\d{1,3}(?:[\.,]\d{3})+(?:[\.,]\d{1,2})?)", text)
+    tong_tien = max(tong_tien_match, key=lambda x: len(x)) if tong_tien_match else None
+
+    return {
+        "ma_so_thue": ma_so_thue,
+        "ten_cong_ty": ten_cong_ty,
+        "ngay_hoa_don": ngay_hoa_don,
+        "so_hoa_don": so_hoa_don,
+        "tong_tien": tong_tien,
+    }

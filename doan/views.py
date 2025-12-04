@@ -18,14 +18,13 @@ import re
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-
+import base64
+import json
 from .models import DangKy, HoaDon, InvoiceLog
+from openai import OpenAI
 
 # ✅ Cấu hình đường dẫn Tesseract
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-
-# Bộ nhớ tạm cho reset password
-reset_tokens = {}
 
 
 def home(request):
@@ -132,10 +131,6 @@ def reset_password(request, token):
     return render(request, 'reset_password.html', {'token': token})
 
 
-# ==============================
-# 📄 HÓA ĐƠN / LỊCH SỬ / XUẤT FILE
-# ==============================
-
 def chinh_sach(request):
     return render(request, 'chinh_sach.html')
 
@@ -167,10 +162,181 @@ def export_to_excel(request):
     wb.save(response)
     return response
 
+def call_openai_ocr(image_path):
+    # Đọc ảnh
+    img = cv2.imread(image_path)
 
-# ==============================
-# 🤖 OCR HÓA ĐƠN
-# ==============================
+    # Tiền xử lý ảnh để tăng chất lượng OCR
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    gray = cv2.GaussianBlur(gray, (3, 3), 0)
+    gray = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+
+    # Resize nếu ảnh nhỏ
+    gray = cv2.resize(gray, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_LINEAR)
+
+    # OCR với Tesseract
+    config = r"--oem 3 --psm 6 -l vie+eng"
+    text = pytesseract.image_to_string(gray, config=config)
+
+    # Trích xuất thông tin bằng regex
+    def extract(regex, text):
+        match = re.search(regex, text, re.IGNORECASE)
+        return match.group(1).strip() if match else None
+
+    mst = extract(r"(mã số thuế|mst)[^\d]{0,10}(\d{10,14})", text)
+    ten_cong_ty = extract(r"(CÔNG TY[\sA-Z0-9\.\-,]{5,80})", text)
+    ngay_hoa_don = extract(r"(ngày|date)[^\d]{0,10}(\d{1,2}[\/\.\-]\d{1,2}[\/\.\-]\d{2,4})", text)
+    so_hoa_don = extract(r"(Số HĐ|Số hóa đơn|Invoice No)[^\d]{0,10}(\d{6,12})", text)
+    tong_tien = extract(r"(Tổng tiền thanh toán|Total)[^\d]+([\d\.,]+)", text)
+
+
+    # JSON tương tự OpenAI trả về
+    result = {
+        "ma_so_thue": mst,
+        "ten_cong_ty": ten_cong_ty,
+        "ngay_hoa_don": ngay_hoa_don,
+        "so_hoa_don": so_hoa_don,
+        "tong_tien": tong_tien,
+        "raw_text": text
+    }
+
+    return json.dumps(result, ensure_ascii=False)
+
+import re
+
+def clean_text_segment(text):
+    """Làm sạch sơ bộ văn bản để regex dễ bắt hơn"""
+    if not text: return ""
+    return text.strip().replace(":", "").replace(".", "").replace("\n", " ")
+
+def extract_flexible(patterns, text, is_number=False):
+    """
+    Hàm tìm kiếm đa mẫu: Thử lần lượt các regex trong danh sách 'patterns'.
+    Nếu tìm thấy trả về ngay.
+    """
+    for pattern in patterns:
+        try:
+            match = re.search(pattern, text, re.IGNORECASE | re.DOTALL)
+            if match:
+                # Lấy group đầu tiên có dữ liệu
+                result = next((m for m in match.groups() if m), None)
+                if result:
+                    result = result.strip()
+                    # Nếu cần lấy số, lọc bỏ ký tự lạ
+                    if is_number:
+                        result = re.sub(r"[^0-9,\.]", "", result)
+                    return result
+        except:
+            continue
+    return ""
+
+def parse_minvoice_text(text):
+    data = {}
+    
+    # --- 1. SỐ HÓA ĐƠN ---
+    # Ưu tiên tìm số dạng chuẩn (7-8 số), sau đó tìm dạng ngắn hơn
+    # Regex xử lý cả lỗi OCR: 'So' thay vì 'Số', dấu ':' bị mờ
+    so_hd_patterns = [
+        r"(?:Số|So|No)\s*(?:\(No\))?[\.:\s]+([0-9]{3,8})\b",  # Chuẩn: Số: 00123
+        r"(?:Số|So)[^0-9]*([0-9]{3,8})",                      # Lỗi: Số00123
+        r"\b([0-9]{7})\b"                                     # Fallback: Tìm dãy 7 số đứng riêng (thường là số HD)
+    ]
+    data["so_hoa_don"] = extract_flexible(so_hd_patterns, text)
+
+    # --- 2. KÝ HIỆU / MẪU SỐ ---
+    # Thêm 'Kýhè' (lỗi OCR của bạn), 'Seri'
+    ky_hieu_patterns = [
+        r"(?:Ký hiệu|Ky hieu|Serial|Seri|Kýhè|Series)[^:0-9A-Z]*[:\s]+([A-Z0-9\/\-]+)",
+        r"([A-Z0-9]{1,2}\/[0-9]{2}[A-Z]{1,3})"  # Dạng chuẩn thông tư 78: 1C/23...
+    ]
+    data["ky_hieu"] = extract_flexible(ky_hieu_patterns, text)
+
+    mau_so_patterns = [
+        r"(?:Mẫu số|Mau so|Form|Form No)[^:0-9]*[:\s]+([0-9A-Z\/]+)",
+    ]
+    data["mau_so"] = extract_flexible(mau_so_patterns, text)
+
+    # --- 3. NGÀY HÓA ĐƠN ---
+    # Pattern 1: dd/mm/yyyy
+    # Pattern 2: Ngày ... tháng ... năm (bao gồm cả lỗi "Nga...thang...nam")
+    ngay_lap_patterns = [
+        r"(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})",                                              # 24/07/2025
+        r"(?:Ngày|Nga|Ngay)[\s:]*(\d{1,2})[\s\/\-\.]+(?:tháng|thang)[\s\/\-\.]*(\d{1,2})[\s\/\-\.]+(?:năm|nam)[\s\/\-\.]*(\d{4})" # Ngày 24 tháng 7...
+    ]
+    raw_date = extract_flexible(ngay_lap_patterns, text)
+    # Chuẩn hóa lại ngày nếu bắt được dạng text
+    if raw_date and not re.match(r"\d{1,2}/\d{1,2}/\d{4}", raw_date):
+        # Nếu regex 2 bắt được, nó trả về tuple (d, m, y), hàm extract_flexible trả về group đầu.
+        # Nên ta cần chạy lại logic ghép chuỗi nếu cần thiết, hoặc đơn giản hóa ở đây:
+        d_m_y = re.findall(r"\d+", raw_date) if raw_date else [] # Nếu raw_date là chuỗi
+        if not d_m_y: # Nếu logic trên trả về chuỗi text
+             # Tìm lại trong text gốc để format đẹp
+             match = re.search(r"(?:Ngày|Nga).*?(\d{1,2}).*?(\d{1,2}).*?(\d{4})", text, re.DOTALL | re.IGNORECASE)
+             if match:
+                 data["ngay_lap"] = f"{match.group(1)}/{match.group(2)}/{match.group(3)}"
+             else:
+                 data["ngay_lap"] = raw_date
+    else:
+        data["ngay_lap"] = raw_date
+
+    # --- 4. MÃ SỐ THUẾ (MST) ---
+    # Tìm tất cả MST trong văn bản
+    # Logic: MST đầu tiên thường là Người Bán, MST thứ 2 (nếu có) là Người Mua
+    all_mst = re.findall(r"(?:Mã số thuế|MST|Tax|Code|MstMsv)[^0-9]*([0-9]{10}(?:-[0-9]{3})?)", text, re.IGNORECASE)
+    
+    data["mst_nguoi_ban"] = all_mst[0] if len(all_mst) > 0 else ""
+    data["mst_nguoi_mua"] = all_mst[1] if len(all_mst) > 1 else ""
+
+    # Đặc biệt cho hóa đơn SV: Nếu tìm thấy từ khóa MstMsv hoặc Mã SV, ưu tiên gán vào mst_nguoi_mua
+    masv_match = re.search(r"(?:MstMsv|Mã SV|MSSV|Student ID)[^:0-9]*[:\s]*([0-9A-Z]+)", text, re.IGNORECASE)
+    if masv_match:
+        data["mst_nguoi_mua"] = masv_match.group(1).strip()
+
+    # --- 5. TÊN NGƯỜI BÁN ---
+    # Rất khó để chính xác 100%, nhưng thường nằm sau dòng "HÓA ĐƠN" hoặc bắt đầu bằng CÔNG TY / TRƯỜNG
+    # Regex này tìm dòng bắt đầu bằng loại hình doanh nghiệp phổ biến
+    ten_ban_patterns = [
+        r"(CÔNG TY\s[^\n]+)",
+        r"(TRƯỜNG\s[^\n]+)",
+        r"(CHI NHÁNH\s[^\n]+)",
+        r"(DOANH NGHIỆP\s[^\n]+)",
+        r"(HỘ KINH DOANH\s[^\n]+)"
+    ]
+    data["ten_nguoi_ban"] = extract_flexible(ten_ban_patterns, text)
+
+    # --- 6. TÊN NGƯỜI MUA ---
+    # Tìm sau các từ khóa chỉ người mua
+    ten_mua_patterns = [
+        r"(?:Tên đơn vị|Đơn vị|Company Name)[^:]*[:\s]+([^\n]+)", # Doanh nghiệp
+        r"(?:Họ tên người mua|Người mua hàng|Buyer|Khách hàng)[^:]*[:\s]+([^\n]+)", # Cá nhân
+        r"(?:Người nộp|Họ\.? t[êé]n người nộp)[^:]*[:\s]+([^\n]+)" # Trường học/Dịch vụ công (như ảnh của bạn)
+    ]
+    data["ten_nguoi_mua"] = extract_flexible(ten_mua_patterns, text)
+    # Làm sạch tên (bỏ các ký tự rác cuối dòng như '2%', '&' trong ảnh của bạn)
+    if data["ten_nguoi_mua"]:
+        data["ten_nguoi_mua"] = re.split(r"(\d+%|&|MstMsv|MST)", data["ten_nguoi_mua"])[0].strip()
+
+    # --- 7. SỐ TIỀN (TỔNG CỘNG) ---
+    # Tìm số tiền sau các từ khóa tổng kết. 
+    # Hỗ trợ cả số tiền có 'đ' hoặc không, dấu chấm hoặc phẩy.
+    tong_tien_patterns = [
+        r"(?:Tổng tiền thanh toán|Tổng cộng|Thanh toán|Total Amount|Total)[^0-9]*[:\s]+([\d\.\,\s]+)",
+        r"(?:Cộng tiền hàng)[^0-9]*[:\s]+([\d\.\,\s]+)" # Trường hợp hóa đơn bán lẻ đơn giản
+    ]
+    raw_amount = extract_flexible(tong_tien_patterns, text, is_number=True)
+    data["tong_tien_thanh_toan"] = raw_amount
+
+    # --- 8. THÔNG TIN KHÁC (Ngân hàng, Địa chỉ) ---
+    # Địa chỉ
+    data["dia_chi"] = extract_flexible([r"(?:Địa chỉ|Địachí|Address)[^:]*[:\s]+([^\n]+)"], text)
+    
+    # Số tài khoản (bao gồm cả lỗi chính tả 'Sd tdi khoan' trong ảnh của bạn)
+    data["so_tai_khoan"] = extract_flexible([
+        r"(?:Số TK|Số tài khoản|Account No|A\/C|STK|Sd tdi khoan)[^0-9]*([0-9\s\.]{6,20})"
+    ], text)
+
+    return data
+
 
 @csrf_exempt
 @api_view(['POST'])
@@ -180,50 +346,38 @@ def ocr_receipt(request):
             return Response({"error": "Chưa có file nào được tải lên."}, status=400)
 
         file = request.FILES['file']
+        hd = HoaDon.objects.create(file_hoa_don=file)
+        image_path = hd.file_hoa_don.path
 
-        # LƯU ẢNH HÓA ĐƠN VÀO DATABASE
-        hd = HoaDon.objects.create(
-            file_hoa_don=file,      # 🟩 Đây là ảnh gốc bạn muốn lưu
-            nguoi_tai_len=DangKy.objects.get(id=request.session.get("user_id")),
-        )
+        # 1. Gọi OCR để lấy RAW TEXT (Bỏ qua phần extract trong hàm này nếu có thể, chỉ cần lấy text)
+        ai_response_json = call_openai_ocr(image_path) 
+        
+        # Chuyển chuỗi JSON thành Dict
+        extracted_from_ocr = json.loads(ai_response_json)
+        
+        # Lấy raw_text ra
+        raw_text_content = extracted_from_ocr.get("raw_text", "")
 
-        # Chỉ OCR ảnh
-        if not file.content_type.startswith("image/"):
-            return Response({
-                "error": f"File '{file.name}' không phải là ảnh."
-            }, status=400)
+        # 2. Dùng hàm parse chuyên biệt để tách dữ liệu từ raw_text
+        full_data = parse_minvoice_text(raw_text_content)
 
-        image = Image.open(hd.file_hoa_don.path)  # 🟩 đọc từ file đã lưu
-        img = np.array(image)
-
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        gray = cv2.threshold(gray, 150, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
-
-        text = pytesseract.image_to_string(gray, lang='vie')
-
-        # Tách dữ liệu
-        data = {
-            "ma_so_thue": re.search(r"Mã\s*số\s*thuế[:\s]*([0-9\-]+)", text),
-            "ten_cong_ty": re.search(r"(CÔNG TY|Doanh nghiệp|Hộ kinh doanh)[^\n]+", text, re.IGNORECASE),
-            "ngay_hoa_don": re.search(r"Ngày\s*[:\-]?\s*([0-9/:\s]+)", text),
-            "so_hoa_don": re.search(r"Số\s*hóa\s*đơn[:\-]?\s*([A-Z0-9\-]+)", text),
-            "tong_tien": re.search(r"(Tổng\s*(?:cộng|tiền)[^\d]*)([\d.,]+)", text),
-        }
-
-        parsed = {k: (v.group(1).strip() if v else None) for k, v in data.items()}
-
-        # Cập nhật hóa đơn
-        hd.ma_so_thue = parsed.get("ma_so_thue")
-        hd.ten_cong_ty = parsed.get("ten_cong_ty")
-        hd.ngay_hoa_don = parsed.get("ngay_hoa_don")
-        hd.so_hoa_don = parsed.get("so_hoa_don")
-        hd.tong_tien = parsed.get("tong_tien")
+        # 3. Cập nhật Database
+        hd.ma_so_thue = full_data.get("ma_so_thue")
+        hd.ten_cong_ty = full_data.get("ten_cong_ty")
+        hd.ngay_hoa_don = full_data.get("ngay_hoa_don")
+        hd.so_hoa_don = full_data.get("so_hoa_don")
+        hd.tong_tien = full_data.get("tong_tien")
+        
+        # Lưu thêm các trường khác nếu Model có (ví dụ ký hiệu, mẫu số)
+        if hasattr(hd, 'ky_hieu'): hd.ky_hieu = full_data.get("ky_hieu")
+        if hasattr(hd, 'mau_so'): hd.mau_so = full_data.get("mau_so")
+        
         hd.save()
 
+        # Trả về kết quả đã clean cho Frontend
         return Response({
             "status": "success",
-            "raw_text": text,
-            "data": parsed
+            "data": full_data 
         })
 
     except Exception as e:
